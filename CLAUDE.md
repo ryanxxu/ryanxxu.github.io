@@ -42,6 +42,12 @@ tools/decrypt.mjs                  node tools/decrypt.mjs <密碼> [folder]（�
 - 「今天」以目的地時區 `Asia/Tokyo` 判斷。localStorage key 前綴 `trip:<pathname>:`。已移除頁內編輯功能。
 - 改版前先做在草稿分支並截圖（iPhone 16 Pro 402×874），使用者確認後再併入 main。
 
+## 作品：床墊試躺評價（mattress/）
+- 入口頁 PROJ 第一格（原「作品 4」）→ `mattress/`。單檔 `mattress/index.html`；原版是 Claude Artifact https://claude.ai/artifact/3qzzztfJ9eg8JRhmaXHPNL （用 Claude db 同步，和網站版資料不互通）。
+- 雲端同步：資料加密（同行程的 AES-GCM＋PBKDF2 250000）存成 `mattress/data.enc.js`（`window.MAT_ENC`），由頁面用 GitHub Contents API 讀寫；檔案由使用者第一次按「☁ 儲存」時在頁面上建立，Claude 不經手密碼。
+- 看紀錄只要密碼（localStorage `mattress:pass`，或分享連結 `#k=<密碼>`，載入後自動從網址移除）；儲存要 GitHub 權杖，沿用行程的 `trip:edit:gh`。讀取無權杖時走未驗證 API，被限流就退回讀 Pages 上的 data.enc.js。
+- 未儲存的修改先存在 localStorage `mattress-trial-v1`（含 `base`＝上次雲端版本）。儲存前先讀雲端，以「款式／品牌」為單位三方合併（自己改過的用自己的，其餘用雲端），409 自動重試一次；回到頁面超過 30 秒自動重新讀取。
+
 ## 隱私
 GitHub Pages 一定公開 → 行程資料用 AES-256-GCM + PBKDF2(250000) 加密，瀏覽器 WebCrypto 解密，可選擇記住密碼。明文一旦 commit 進 git 歷史就無法收回。
 

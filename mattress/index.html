@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>床墊試躺評價</title>
 <meta name="claude:search" content="A mobile-friendly mattress test-lie scorecard for recording store visits. For each brand you add the mattress models you tried, price, firmness feel and star ratings for back support, side comfort, ease of turning, edge support and overall liking, plus answers to must-ask store questions. A ranking compares every model and brand, and the whole record can be copied as text.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,7 +46,7 @@ button{cursor:pointer;border:0;background:none;min-height:44px}
 </style>
 <a href="../" style="display:inline-block;margin-top:14px;font-size:13px;color:var(--mut);text-decoration:none;min-height:0">← RYAN'S SPACE</a>
 <header class="top">
-  <div><h1>床墊試躺評價</h1><p>每款各項 5 顆星，總分 25。輸入即自動保存。</p></div>
+  <div><h1>床墊試躺評價</h1><p>每款各項 5 顆星，總分 25。按下方「☁ 儲存」同步到雲端，同行朋友也看得到。</p></div>
   <span class="pill" id="st">連線中…</span>
 </header>
 <nav class="tabs" id="tabs"></nav>
@@ -150,6 +150,28 @@ tr.sl td:first-child{color:var(--acc);font-weight:700}
 </section>
 </div>
 
+<style>
+body{padding-bottom:84px}
+.sync{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center}
+.sync>span{flex:1;font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sync>span.hot{color:var(--acc);font-weight:700}.sync>span.ok{color:var(--ok)}
+.sync button{border-radius:10px;padding:0 14px;border:1px solid var(--line);white-space:nowrap}
+.sync #sv{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:700}
+.sync button:disabled{opacity:.5}
+.mod{position:fixed;inset:0;z-index:30;background:rgb(10 15 25/.55);display:grid;place-items:center;padding:16px}
+.mod[hidden]{display:none}
+.box{background:var(--bg);border-radius:16px;padding:20px;width:min(440px,100%);max-height:90vh;overflow:auto}
+.box h3{margin:0 0 6px;font-size:19px}.box p{margin:6px 0;font-size:14px;color:var(--mut)}
+.box label{display:block;font-size:13px;color:var(--mut);margin-top:12px}.box input{margin-top:4px;color:var(--ink)}
+.box .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.box .row button{border-radius:10px;padding:0 16px;border:1px solid var(--line)}
+.box .pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:700}
+.box .err{color:var(--acc);font-size:14px;min-height:1.2em;margin-top:8px;overflow-wrap:anywhere}
+.box .ck{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px}.box .ck input{width:20px;min-height:20px;margin:0}
+.box hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+</style>
+<div class="sync"><span id="sy">讀取中…</span><button id="rf" aria-label="重新整理">↻</button><button id="cfg" aria-label="設定">⚙</button><button id="sv">☁ 儲存</button></div>
+<div class="mod" id="mod" hidden><div class="box" id="box"></div></div>
 <script>
 {
 const DEF=[['detai','德泰'],['derucci','德瑞克'],['awake','覺醒家居'],['cind','仙度瑞拉'],['mdf','眠豆腐']];
@@ -161,23 +183,16 @@ const STRUCT=['獨立筒','乳膠','記憶棉','混合','其他'];
 const LS='mattress-trial-v1';
 let db=null,items={},brands={},cur='detai',col=new Set();
 const num=s=>+String(s||'').replace(/[^\d.]/g,'')||0;
-const dirty=new Set(),pend=new Set(),timers={};
+let base=null,sha=null,pass=null,token=null,busy=false,savedAt='',lastPull=0;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const st=(t,ok)=>{$('st').textContent=t;$('st').className='pill'+(ok?' ok':'')};
 
-function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');items=o.items||{};brands=o.brands||{};cur=o.cur||cur;col=new Set(o.col||[])}catch(e){}}
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify({items,brands,cur,col:[...col]}))}catch(e){}}
-function obj(col){return col==='items'?items:brands}
-function save(col,id){
-  lsSave();
-  if(!db){pend.add(col+'/'+id);return}
-  dirty.add(col+'/'+id);clearTimeout(timers[col+id]);
-  timers[col+id]=setTimeout(()=>{const d=obj(col)[id];if(!d){dirty.delete(col+'/'+id);return}
-    db.doc(col+'/'+id).set(JSON.parse(JSON.stringify(d))).then(()=>{dirty.delete(col+'/'+id);st('已同步到雲端',1)},fail)},600);
-}
-function del(col,id){delete obj(col)[id];lsSave();pend.delete(col+'/'+id);if(db){clearTimeout(timers[col+id]);dirty.delete(col+'/'+id);db.doc(col+'/'+id).delete().catch(fail)}}
-function fail(){st('雲端儲存失敗，已先存在本機')}
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');items=o.items||{};brands=o.brands||{};cur=o.cur||cur;col=new Set(o.col||[]);base=o.base||null}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({items,brands,cur,col:[...col],base}))}catch(e){}bar()}
+function obj(c){return c==='items'?items:brands}
+function save(){lsSave()}
+function del(c,id){delete obj(c)[id];lsSave()}
 
 const allBrands=()=>DEF.map(([id,name])=>({id,name})).concat(Object.entries(brands).filter(([,b])=>b.custom).sort((a,b)=>a[1].ts-b[1].ts).map(([id,b])=>({id,name:b.name,custom:1})));
 const bname=id=>(allBrands().find(b=>b.id===id)||{}).name||'';
@@ -284,22 +299,120 @@ $('cpa').addEventListener('click',e=>{
     if(ans.length)out.push(...ans);});
   copy(out.join('\n'),e.currentTarget,'複製完整試躺紀錄');});
 
-/* boot */
-lsLoad();if(!allBrands().some(b=>b.id===cur))cur='detai';tabs();panel();compare();st('僅保存在這台裝置');
-const to=setTimeout(()=>{if(!db)st('雲端未連線，先存在這台裝置')},10000);
-if(window.claude&&claude.use)claude.use('db').then(d=>{if(!d){clearTimeout(to);st('雲端未連線，先存在這台裝置');return}
-  db=d;clearTimeout(to);st('同步中…');
-  const sub=(col)=>db.collection(col).onSnapshot(s=>{
-    if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;
-    const n={};s.docs.forEach(x=>n[x.id]=JSON.parse(JSON.stringify(x.data())));
-    const o=obj(col);
-    Object.keys(o).forEach(id=>{const k=col+'/'+id;if(dirty.has(k))n[id]=o[id];if(pend.has(k)){n[id]=o[id];pend.delete(k);save(col,id)}});
-    if(col==='items')items=n;else brands=n;
-    lsSave();refresh();if(!(s.metadata&&s.metadata.fromCache))st('已同步到雲端',1);
-  },fail);
-  sub('items');sub('brands');
-},()=>st('雲端未連線，先存在這台裝置'));
-else{clearTimeout(to);st('資料保存在這台裝置',1)}
+/* ---------- 雲端同步：加密後存在 repo 的 mattress/data.enc.js ---------- */
+const REPO='ryanxxu/ryanxxu.github.io',FILE='mattress/data.enc.js',API='https://api.github.com/repos/'+REPO+'/contents/'+FILE;
+const KP='mattress:pass',KTOK='trip:edit:gh';
+const lsg=k=>{try{const r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){return null}};
+const lss=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const te=new TextEncoder(),td=new TextDecoder(),subtle=crypto.subtle;
+const b64d=s=>{const b=atob(s.replace(/\s/g,'')),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const b64e=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const keyFor=(p,salt,iter,use)=>subtle.importKey('raw',te.encode(p),'PBKDF2',false,['deriveKey']).then(km=>subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,[use]));
+const decrypt=(enc,p)=>keyFor(p,b64d(enc.salt),enc.iter,'decrypt').then(k=>subtle.decrypt({name:'AES-GCM',iv:b64d(enc.iv)},k,b64d(enc.ct))).then(b=>JSON.parse(td.decode(b)));
+async function encrypt(o,p){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iter=250000;
+  const ct=await subtle.encrypt({name:'AES-GCM',iv},await keyFor(p,salt,iter,'encrypt'),te.encode(JSON.stringify(o)));
+  return 'window.MAT_ENC='+JSON.stringify({v:1,iter,salt:b64e(salt),iv:b64e(iv),ct:b64e(new Uint8Array(ct))})+';\n'}
+const parseEnc=src=>{const m=/MAT_ENC\s*=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(src.trim());if(!m)throw new Error('檔案格式不對');return JSON.parse(m[1])};
+function gh(method,body){const hd={'Accept':'application/vnd.github+json'};if(token)hd.Authorization='Bearer '+token;
+  return fetch(API+(method==='GET'?'?ref=main&t='+Date.now():''),{method,cache:'no-store',headers:hd,body:body?JSON.stringify(body):undefined})
+    .then(r=>{if(r.ok)return r.json();const e=new Error('HTTP '+r.status);e.status=r.status;throw e})}
+/* 讀雲端：回傳 {enc,sha}，檔案還不存在回傳 null */
+async function fetchEnc(){
+  try{const f=await gh('GET');return {enc:parseEnc(td.decode(b64d(f.content))),sha:f.sha}}
+  catch(e){
+    if(e.status===404)return null;
+    if(e.status===401&&token){token=null;lss(KTOK,null);return fetchEnc()}
+    if(e.status===403&&!token){const r=await fetch('data.enc.js?t='+Date.now(),{cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw e;return {enc:parseEnc(await r.text()),sha:null}}
+    throw e}}
+let missing=false;
+const snap=()=>JSON.stringify({items,brands});
+const isDirty=()=>base==null?!!(Object.keys(items).length||Object.keys(brands).length):snap()!==base;
+/* 以「款式／品牌」為單位合併：自己改過的用自己的，沒改的用雲端最新版（朋友同時編輯也不會互相蓋掉） */
+function merge(b,l,r){const o={};new Set([...Object.keys(b),...Object.keys(l),...Object.keys(r)]).forEach(id=>{const v=JSON.stringify(l[id])!==JSON.stringify(b[id])?l[id]:r[id];if(v)o[id]=v});return o}
+function apply(rem){const R={items:rem.items||{},brands:rem.brands||{}};
+  if(isDirty()){const B=base?JSON.parse(base):{items:{},brands:{}};items=merge(B.items,items,R.items);brands=merge(B.brands,brands,R.brands)}
+  else{items=R.items;brands=R.brands}
+  base=JSON.stringify(R);lsSave()}
+const hhmm=()=>{const d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)};
+function bar(msg,cls){const y=$('sy');if(!y)return;const d=isDirty();
+  y.textContent=msg||(d?'有未儲存的變更':(base?'已同步'+(savedAt?'（'+savedAt+' 儲存）':''):missing?'尚未建立雲端紀錄':'尚未連到雲端'));
+  y.className=msg?(cls||''):(d?'hot':base?'ok':'');$('sv').disabled=busy;$('rf').disabled=busy;
+  st(d?'未儲存':base?'雲端同步':'僅在這台裝置',!d&&!!base)}
+
+async function pull(quiet){
+  if(busy)return;busy=true;bar('讀取雲端最新版…');
+  try{const f=await fetchEnc();busy=false;
+    if(!f){missing=true;bar();if(!quiet)setupBox();return}
+    missing=false;
+    if(!pass){bar();gateBox();return}
+    let data;try{data=await decrypt(f.enc,pass)}catch(e){pass=null;lss(KP,null);bar();gateBox('密碼不正確，請重新輸入');return}
+    sha=f.sha;apply(data);lastPull=Date.now();refresh();bar();
+  }catch(e){busy=false;bar('讀取失敗，請檢查網路後按 ↻','hot')}}
+async function push(retry){
+  if(busy)return;
+  if(!pass){missing?setupBox():gateBox();return}
+  if(!token){tokenBox();return}
+  busy=true;bar('儲存中…');
+  try{const f=await fetchEnc();let s=null;
+    if(f){s=f.sha;apply(await decrypt(f.enc,pass));refresh()}
+    const body=JSON.parse(snap());
+    const res=await gh('PUT',Object.assign({message:'Update mattress trials',content:b64e(te.encode(await encrypt(body,pass))),branch:'main'},s?{sha:s}:{}));
+    sha=res.content.sha;base=JSON.stringify(body);savedAt=hhmm();lastPull=Date.now();busy=false;lsSave();bar();
+  }catch(e){busy=false;const c=e.status;
+    if((c===409||c===422)&&!retry)return push(true);
+    if(c===401){token=null;lss(KTOK,null)}
+    bar(e.name==='OperationError'?'密碼和雲端資料不符':c===401?'權杖無效或過期，請到 ⚙ 重新設定':c===403||c===404?'權杖沒有這個網站的寫入權限':'儲存失敗，請再按一次','hot')}}
+
+/* ---------- 對話框 ---------- */
+function box(html,onOk){$('box').innerHTML=html;$('mod').hidden=false;const f=$('box').querySelector('input');if(f)f.focus();
+  const ok=$('box').querySelector('[data-ok]');if(ok)ok.onclick=()=>onOk&&onOk();
+  $('box').querySelectorAll('[data-x]').forEach(b=>b.onclick=close);
+  $('box').querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter'&&onOk){e.preventDefault();onOk()}})}
+function close(){$('mod').hidden=true}
+const err=t=>{$('box').querySelector('.err').textContent=t};
+const TOKHELP='<p>GitHub → Settings → Developer settings → Fine-grained tokens 建立，Repository 只選 ryanxxu.github.io，Contents 設為 Read and write。權杖只存在這台裝置的瀏覽器裡。</p>';
+function gateBox(msg){box(`<h3>輸入密碼</h3><p>試躺紀錄有加密，輸入密碼後才看得到。</p>
+  <label>密碼<input id="mp" type="password" autocomplete="current-password"></label>
+  <label class="ck"><input id="mr" type="checkbox" checked>在這台裝置記住密碼</label>
+  <div class="err">${esc(msg||'')}</div><div class="row"><button data-x>先不要</button><button class="pri" data-ok>解鎖</button></div>`,
+  ()=>{const v=$('mp').value.trim();if(!v){err('請輸入密碼');return}pass=v;if($('mr').checked)lss(KP,v);close();pull()})}
+function setupBox(){box(`<h3>建立雲端紀錄</h3><p>雲端還沒有試躺紀錄。設定一組密碼（至少 8 個字），紀錄會加密後存到網站，同行朋友用同一組密碼就能看到。</p>
+  <label>密碼<input id="mp" type="password" autocomplete="new-password"></label>
+  <label>再輸入一次<input id="mp2" type="password" autocomplete="new-password"></label>
+  ${token?'':'<label>GitHub 權杖<input id="mt" type="password" autocomplete="off" placeholder="github_pat_…"></label>'+TOKHELP}
+  <div class="err"></div><div class="row"><button data-x>稍後</button><button class="pri" data-ok>建立並儲存</button></div>`,
+  ()=>{const v=$('mp').value.trim(),t=$('mt');if(v.length<8){err('密碼至少 8 個字');return}if(v!==$('mp2').value.trim()){err('兩次密碼不一樣');return}
+    if(t&&!t.value.trim()){err('請貼上 GitHub 權杖');return}if(t){token=t.value.trim();lss(KTOK,token)}pass=v;lss(KP,v);close();push()})}
+function tokenBox(){box(`<h3>設定編輯權限</h3><p>看紀錄只要密碼；要「☁ 儲存」到雲端，這台裝置需要一組 GitHub 權杖（北海道行程設定過的會自動沿用）。同行朋友要編輯，請向 Ryan 索取權杖。</p>
+  <label>GitHub 權杖<input id="mt" type="password" autocomplete="off" placeholder="github_pat_…"></label>${TOKHELP}
+  <div class="err"></div><div class="row"><button data-x>取消</button><button class="pri" data-ok>儲存</button></div>`,
+  ()=>{const v=$('mt').value.trim();if(!v){err('請貼上權杖');return}token=v;lss(KTOK,v);close();if(isDirty())push();else bar()})}
+function cfgBox(){box(`<h3>設定</h3>
+  <p>分享給同行朋友：這個連結含密碼，打開就能直接看紀錄。只傳給信任的人。</p>
+  <div class="row" style="justify-content:flex-start"><button data-share ${pass?'':'disabled'}>複製分享連結</button></div>
+  <hr><p>編輯權限：${token?'這台裝置已設定 GitHub 權杖，可以儲存。':'這台裝置尚未設定，只能檢視。'}</p>
+  <div class="row" style="justify-content:flex-start"><button data-tok>${token?'更換權杖':'設定權杖'}</button>${token?'<button data-cleartok>移除權杖</button>':''}</div>
+  <hr><p>登出：清除這台裝置記住的密碼，下次打開要重新輸入。</p>
+  <div class="row" style="justify-content:flex-start"><button data-out>登出這台裝置</button></div>
+  <div class="err"></div><div class="row"><button class="pri" data-x>完成</button></div>`);
+  const q=s=>$('box').querySelector(s);
+  q('[data-share]').onclick=e=>{const u=location.origin+location.pathname+'#k='+encodeURIComponent(pass);const b=e.currentTarget;
+    navigator.clipboard.writeText(u).then(()=>{b.textContent='已複製 ✓'},()=>{err(u)})};
+  q('[data-tok]').onclick=tokenBox;
+  if(q('[data-cleartok]'))q('[data-cleartok]').onclick=()=>{token=null;lss(KTOK,null);cfgBox()};
+  q('[data-out]').onclick=()=>{pass=null;lss(KP,null);close();bar()}}
+$('sv').onclick=()=>push();
+$('rf').onclick=()=>pull();
+$('cfg').onclick=cfgBox;
+$('mod').addEventListener('click',e=>{if(e.target.id==='mod')close()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&pass&&Date.now()-lastPull>30000)pull(true)});
+
+/* ---------- 開始 ---------- */
+lsLoad();if(!allBrands().some(b=>b.id===cur))cur='detai';tabs();panel();compare();
+if(location.hash.indexOf('#k=')===0){pass=decodeURIComponent(location.hash.slice(3));lss(KP,pass);history.replaceState(null,'',location.pathname)}
+else pass=lsg(KP);
+token=lsg(KTOK);
+pull(true);
 }
 </script>
 </body>
