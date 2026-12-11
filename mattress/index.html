@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>床墊試躺評價</title>
+<meta name="claude:search" content="A mobile-friendly mattress test-lie scorecard for recording store visits. For each brand you add the mattress models you tried, price, firmness feel and star ratings for back support, side comfort, ease of turning, edge support and overall liking, plus answers to must-ask store questions. A ranking compares every model and brand, and the whole record can be copied as text.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical store-floor tool, big thumbs-first targets
+   IDEA: a quilted mattress tag / spec card you fill in by hand
+   PICTURE: the live scorecard itself, stars and a running total
+   COLOUR+TYPE: white ground, denim ink, quilt-blue panels, coral stars; Noto Sans TC
+   LAYOUT: one column ≤720px: brand tabs → model cards → questions → ranking → principles */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121722);--ink:light-dark(#1b2333,#e8ecf3);--mut:light-dark(#5d6678,#9aa4b6);--pan:light-dark(#eef2f8,#1c2331);--line:light-dark(#d9e0ea,#2c3546);--pri:light-dark(#2f4b7c,#8fb0e6);--pri-ink:light-dark(#fff,#0f1522);--acc:#ec6b4f;--ok:light-dark(#2e7d5b,#6fcf9f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 60px}
+h1,h2{margin:0;line-height:1.15;text-wrap:balance}h2{font-size:21px;font-weight:900}
+button,input,textarea{font:inherit;color:inherit}
+input,textarea{font-size:16px;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+.sec{margin-top:34px}.lab{font-size:13px;color:var(--mut);margin:10px 0 4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{padding:26px 0 10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(28px,6vw,40px);font-weight:900}
+.top p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.pill{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--pan);color:var(--mut);white-space:nowrap}
+.pill.ok{color:var(--ok)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{flex:none;padding:0 16px;border-radius:99px;background:var(--pan);font-weight:500;white-space:nowrap}
+.tabs button.on{background:var(--pri);color:var(--pri-ink)}
+.tabs .n{font-size:12px;opacity:.75;margin-left:4px}
+.tabs .add{background:none;border:1px dashed var(--line);color:var(--mut)}
+.addb{display:none;gap:8px;margin:6px 0}.addb.show{display:flex}
+.addb button{flex:none;padding:0 16px;border-radius:10px;background:var(--pri);color:var(--pri-ink)}
+</style>
+<a href="../" style="display:inline-block;margin-top:14px;font-size:13px;color:var(--mut);text-decoration:none;min-height:0">← RYAN'S SPACE</a>
+<header class="top">
+  <div><h1>床墊試躺評價</h1><p>每款各項 5 顆星，總分 25。輸入即自動保存。</p></div>
+  <span class="pill" id="st">連線中…</span>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<form class="addb" id="addb"><input id="nb" placeholder="新品牌名稱，例如：席伊麗" maxlength="20"><button>加入</button></form>
+
+<style>
+.meta{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin-top:8px}
+.meta label,.card label{font-size:13px;color:var(--mut);display:block}
+.meta input,.card input,.card textarea{margin-top:4px;color:var(--ink)}
+.card{margin-top:16px;border-radius:16px;background:var(--pan);padding:16px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:repeating-linear-gradient(90deg,var(--pri) 0 14px,transparent 14px 22px);opacity:.35}
+.r2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.seg button{flex:1;font-size:14px;padding:0 2px;border-left:1px solid var(--line)}.seg button:first-child{border:0}
+.seg button.on{background:var(--pri);color:var(--pri-ink);font-weight:700}
+.cr{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:2px 0}
+.cr span{font-size:15px}
+.stars{display:flex}.stars button{width:42px;font-size:26px;line-height:1;color:var(--line);padding:0}
+.stars button.on{color:var(--acc)}
+.tot{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;margin:10px 0 2px;color:var(--mut)}
+.tot b{font-size:34px;font-weight:900;color:var(--ink);line-height:1}
+.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:12px}
+.chip{padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.chip.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+.del{color:var(--mut);font-size:14px;padding:0 10px}.del.arm{color:var(--acc);font-weight:700}
+.big{width:100%;margin-top:14px;border-radius:12px;border:1.5px dashed var(--pri);color:var(--pri);font-weight:700}
+.empty{color:var(--mut);font-size:14px;padding:14px 0}
+.rmb{font-size:13px;color:var(--mut);text-decoration:underline;margin-top:6px}
+.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.gp{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.gp>h3{margin:0 0 2px;font-size:14px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:14px;white-space:nowrap}
+.chips button.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:700}
+.disc{font-size:14px;color:var(--acc);font-weight:700;margin-top:6px;min-height:1.2em}
+.tg{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:4px 0 0}
+.tg .cm{flex:1;font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg .cs{font-size:13px;color:var(--mut);white-space:nowrap}
+.tg b{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.tg i{font-style:normal;color:var(--mut);transition:transform .2s}
+.tg[aria-expanded=false] i{transform:rotate(-90deg)}
+.cb{margin-top:10px}.cb[hidden]{display:none}
+.bar2{display:flex;justify-content:flex-end;gap:4px;margin-top:10px}
+.bar2 button{font-size:13px;color:var(--pri);padding:0 8px;min-height:36px}
+.sp{font-size:12px;color:var(--mut);margin-top:2px}
+s{color:var(--mut);font-size:12px;display:block}
+@media(max-width:420px){.r2{grid-template-columns:1fr}.stars button{width:36px;font-size:24px}}
+</style>
+<section id="panel"></section>
+
+<style>
+.qs{margin-top:10px;border:1px solid var(--line);border-radius:16px;padding:6px 14px}
+.q{padding:10px 0;border-bottom:1px solid var(--line)}.q:last-child{border:0}
+.qh{display:flex;gap:10px;align-items:flex-start;min-height:0;text-align:left;width:100%;padding:0}
+.qh i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-top:2px;display:grid;place-items:center;font-style:normal;font-size:13px}
+.q.done .qh i{background:var(--ok);border-color:var(--ok);color:#fff}
+.q input{margin-top:6px;font-size:16px}
+.copy{width:100%;margin-top:12px;border-radius:12px;border:1px solid var(--line);font-weight:500}
+</style>
+<section class="sec">
+  <h2 id="qt">門市必問事項</h2>
+  <p class="lab">勾選已問過，並把店員的回答記下來（每個品牌各自一份）。</p>
+  <div class="qs" id="qs"></div>
+  <button class="copy" id="cpq">複製詢問清單</button>
+</section>
+
+<style>
+.brow{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.bar{height:10px;border-radius:99px;background:var(--pan);overflow:hidden}.bar i{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .4s}
+.brow b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;border-bottom:1px solid var(--line);padding:6px 4px}
+td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.sl td:first-child{color:var(--acc);font-weight:700}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<section class="sec">
+  <h2>品牌比較</h2>
+  <p class="lab">各品牌取最高分那一款（滿分 25）。</p>
+  <div id="bc"></div>
+  <h2 style="margin-top:26px;font-size:18px">所有試躺款式排名</h2>
+  <table class="stack"><thead><tr><th>排名</th><th>品牌／款式</th><th class="num">報價</th><th>軟硬</th><th class="num">總分</th></tr></thead><tbody id="rk"></tbody></table>
+  <button class="copy" id="cpa">複製完整試躺紀錄</button>
+  <textarea id="fb" rows="6" style="display:none;margin-top:10px" readonly></textarea>
+</section>
+
+<style>
+.rules{margin:10px 0 0;padding-left:1.2em}.rules li{margin:4px 0}
+</style>
+<section class="sec">
+  <h2>最終選購原則</h2>
+  <ul class="rules">
+    <li>優先比較德泰、眠豆腐、覺醒家居。</li>
+    <li>不過度追求厚實、柔軟的包覆感。</li>
+    <li>重視舒適層的材料品質及長期支撐性。</li>
+    <li>保固範圍比保固年限更重要。</li>
+    <li>全部試躺完，再挑兩款（標記「列入二次試躺」）進行第二次試躺。</li>
+    <li>不因當日優惠而急著下訂。</li>
+  </ul>
+</section>
+</div>
+
+<script>
+{
+const DEF=[['detai','德泰'],['derucci','德瑞克'],['awake','覺醒家居'],['cind','仙度瑞拉'],['mdf','眠豆腐']];
+const CR=[['back','仰躺支撐'],['side','側躺舒適'],['turn','翻身容易'],['edge','邊緣支撐'],['love','整體喜好']];
+const FIRM=['軟','偏軟','適中','偏硬','硬'];
+const QS=['舒適層的材料、厚度及泡棉密度？','床墊變軟但沒有明顯凹陷，是否適用保固？','舒適層塌陷但彈簧正常，是否免費維修？','使用五年後，更換舒適層的費用？','目前試躺的款式上市多久？是否曾經改版？','居家試睡、退貨及運費的相關條件？','今天的優惠到何時？能否保留價格？'];
+const SIZE=['單人3.5尺','雙人5尺','加大6尺','特大7尺'];
+const STRUCT=['獨立筒','乳膠','記憶棉','混合','其他'];
+const LS='mattress-trial-v1';
+let db=null,items={},brands={},cur='detai',col=new Set();
+const num=s=>+String(s||'').replace(/[^\d.]/g,'')||0;
+const dirty=new Set(),pend=new Set(),timers={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st=(t,ok)=>{$('st').textContent=t;$('st').className='pill'+(ok?' ok':'')};
+
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');items=o.items||{};brands=o.brands||{};cur=o.cur||cur;col=new Set(o.col||[])}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({items,brands,cur,col:[...col]}))}catch(e){}}
+function obj(col){return col==='items'?items:brands}
+function save(col,id){
+  lsSave();
+  if(!db){pend.add(col+'/'+id);return}
+  dirty.add(col+'/'+id);clearTimeout(timers[col+id]);
+  timers[col+id]=setTimeout(()=>{const d=obj(col)[id];if(!d){dirty.delete(col+'/'+id);return}
+    db.doc(col+'/'+id).set(JSON.parse(JSON.stringify(d))).then(()=>{dirty.delete(col+'/'+id);st('已同步到雲端',1)},fail)},600);
+}
+function del(col,id){delete obj(col)[id];lsSave();pend.delete(col+'/'+id);if(db){clearTimeout(timers[col+id]);dirty.delete(col+'/'+id);db.doc(col+'/'+id).delete().catch(fail)}}
+function fail(){st('雲端儲存失敗，已先存在本機')}
+
+const allBrands=()=>DEF.map(([id,name])=>({id,name})).concat(Object.entries(brands).filter(([,b])=>b.custom).sort((a,b)=>a[1].ts-b[1].ts).map(([id,b])=>({id,name:b.name,custom:1})));
+const bname=id=>(allBrands().find(b=>b.id===id)||{}).name||'';
+function brand(id){if(!brands[id])brands[id]={name:bname(id),store:'',date:'',q:{}};return brands[id]}
+const total=it=>CR.reduce((s,[k])=>s+(+(it.s||{})[k]||0),0);
+const itemsOf=id=>Object.entries(items).filter(([,it])=>it.brand===id).sort((a,b)=>a[1].ts-b[1].ts);
+const price=p=>{const n=num(p);return p?(n?'NT$'+n.toLocaleString():esc(p)):'—'};
+const disc=it=>{const l=num(it.list),p=num(it.price);return l&&p&&p<l?`約 ${Math.round(p/l*100)/10} 折，省 NT$${(l-p).toLocaleString()}`:''};
+const specs=it=>[SIZE[it.size],it.thick&&it.thick+'cm',STRUCT[it.struct],it.warr&&'保固'+it.warr+'年',it.trial&&'試睡'+it.trial+'天'].filter(Boolean);
+function head(c,it){c.querySelector('.cm').textContent=it.model||'未命名款式';c.querySelector('.cs').textContent=(it.price?price(it.price):'未報價')+(it.short?' · ★':'');c.querySelector('[data-tot2]').textContent=total(it);}
+
+function tabs(){
+  $('tabs').innerHTML=allBrands().map(b=>{const n=itemsOf(b.id).length;return `<button data-b="${esc(b.id)}" class="${b.id===cur?'on':''}">${esc(b.name)}${n?`<span class="n">${n}</span>`:''}</button>`}).join('')+'<button class="add" data-add>＋ 品牌</button>';
+}
+function stars(it,k){const v=+(it.s||{})[k]||0;return [1,2,3,4,5].map(i=>`<button data-k="${k}" data-v="${i}" class="${i<=v?'on':''}" aria-label="${i} 顆星">★</button>`).join('')}
+function card(id,it){
+  const c=col.has(id),inp=(f,l,ph,m)=>`<label>${l}<input data-f="${f}" ${m?'inputmode="numeric"':''} value="${esc(it[f])}" placeholder="${ph}"></label>`,
+    chips=(f,arr)=>`<div class="chips">${arr.map((x,i)=>`<button data-ch="${f}" data-cv="${i}" class="${it[f]===i?'on':''}">${x}</button>`).join('')}</div>`;
+  return `<article class="card" data-id="${esc(id)}">
+  <button class="tg" data-tg aria-expanded="${!c}"><span class="cm">${esc(it.model||'未命名款式')}</span><span class="cs">${it.price?price(it.price):'未報價'}${it.short?' · ★':''}</span><b data-tot2>${total(it)}</b><i>▾</i></button>
+  <div class="cb" ${c?'hidden':''}>
+  <label>款式型號<input data-f="model" value="${esc(it.model)}" placeholder="例如：獨立筒 3D 系列"></label>
+  <div class="gp"><h3>價格</h3>
+  <div class="r2">${inp('list','定價（元）','標價',1)}${inp('price','優惠價（元）','實際報價',1)}</div>
+  <div class="disc" data-disc>${esc(disc(it))}</div>
+  <div class="r2">${inp('gift','贈品','枕頭、保潔墊…')}<label>優惠期限<input type="date" data-f="until" value="${esc(it.until)}"></label></div></div>
+  <div class="gp"><h3>規格</h3>
+  <div class="lab">尺寸</div>${chips('size',SIZE)}
+  <div class="lab">結構</div>${chips('struct',STRUCT)}
+  <div class="r3">${inp('thick','厚度（cm）','28',1)}${inp('warr','保固（年）','10',1)}${inp('trial','試睡（天）','100',1)}</div></div>
+  <div class="gp"><h3>試躺感受</h3>
+  <div class="lab">軟硬感受</div><div class="seg">${FIRM.map((f,i)=>`<button data-firm="${i}" class="${it.firm===i?'on':''}">${f}</button>`).join('')}</div>
+  <div style="margin-top:8px">${CR.map(([k,l])=>`<div class="cr"><span>${l}</span><div class="stars">${stars(it,k)}</div></div>`).join('')}</div>
+  <div class="tot">總分 <b data-tot>${total(it)}</b>/ 25</div>
+  <label>心得筆記<textarea data-f="notes" rows="3" placeholder="腰部有沒有懸空、肩膀壓迫、材質、保固…">${esc(it.notes)}</textarea></label>
+  <div class="foot"><button class="chip ${it.short?'on':''}" data-short>${it.short?'★ 已列入二次試躺':'☆ 列入二次試躺'}</button><button class="del" data-del>刪除此款</button></div>
+  </div></div></article>`;
+}
+function panel(){
+  const b=brands[cur]||{},list=itemsOf(cur),me=allBrands().find(x=>x.id===cur);
+  $('panel').innerHTML=`<div class="meta"><label>門市／分店<input data-bf="store" value="${esc(b.store)}" placeholder="例如：內湖旗艦店"></label><label>試躺日期<input type="date" data-bf="date" value="${esc(b.date)}"></label></div>`+
+  (list.length>1?'<div class="bar2"><button data-all="0">全部展開</button><button data-all="1">全部收合</button></div>':'')+
+  (list.length?list.map(([id,it])=>card(id,it)).join(''):`<p class="empty">還沒有${esc(bname(cur))}的試躺紀錄，按下方按鈕新增第一款。</p>`)+
+  `<button class="big" data-new>＋ 新增試躺款式</button>`+(me&&me.custom&&!list.length?'<button class="rmb" data-rmb>移除這個品牌</button>':'');
+  qs();
+}
+function qs(){
+  const q=(brands[cur]||{}).q||{};$('qt').textContent=bname(cur)+'：門市必問事項';
+  $('qs').innerHTML=QS.map((t,i)=>{const a=q[i]||{};return `<div class="q ${a.done?'done':''}" data-q="${i}"><button class="qh" data-qd><i>${a.done?'✓':''}</i><span>${esc(t)}</span></button><input data-qa value="${esc(a.ans)}" placeholder="店員回答"></div>`}).join('');
+}
+function compare(){
+  const bs=allBrands().map(b=>({n:b.name,v:Math.max(0,...itemsOf(b.id).map(([,it])=>total(it)))}));
+  $('bc').innerHTML=bs.map(b=>`<div class="brow"><span>${esc(b.n)}</span><div class="bar"><i style="width:${b.v/25*100}%"></i></div><b>${b.v} / 25</b></div>`).join('');
+  const all=Object.values(items).filter(it=>allBrands().some(b=>b.id===it.brand)).sort((a,b)=>total(b)-total(a)||a.ts-b.ts);
+  $('rk').innerHTML=all.length?all.map((it,i)=>`<tr class="${it.short?'sl':''}"><td>${it.short?'★ ':''}${i+1}</td><td>${esc(bname(it.brand))}　${esc(it.model||'未命名款式')}${specs(it).length?`<div class="sp">${esc(specs(it).join(' · '))}</div>`:''}</td><td class="num">${price(it.price)}${num(it.list)>num(it.price)&&num(it.price)?`<s>${price(it.list)}</s>`:''}</td><td>${it.firm!=null?FIRM[it.firm]:''}</td><td class="num"><b>${total(it)}</b></td></tr>`).join(''):'<tr><td colspan="5" class="empty">試躺後這裡會自動排名。</td></tr>';
+}
+function refresh(){tabs();if(!$('panel').contains(document.activeElement)&&!$('qs').contains(document.activeElement))panel();compare()}
+
+/* events */
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.add!=null){$('addb').classList.toggle('show');$('nb').focus();return}
+  cur=t.dataset.b;lsSave();tabs();panel();});
+$('addb').addEventListener('submit',e=>{e.preventDefault();const n=$('nb').value.trim();if(!n)return;
+  const id='b'+Date.now();brands[id]={name:n,custom:1,ts:Date.now(),store:'',date:'',q:{}};save('brands',id);
+  $('nb').value='';$('addb').classList.remove('show');cur=id;lsSave();tabs();panel();compare();});
+const armed=new WeakMap();
+$('panel').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.new!=null){const id='m'+Date.now();items[id]={brand:cur,model:'',price:'',firm:null,s:{},notes:'',short:false,ts:Date.now()};save('items',id);tabs();panel();compare();
+    const c=document.querySelector(`.card[data-id="${id}"] input`);if(c){c.scrollIntoView({block:'center'});c.focus()}return}
+  if(t.dataset.all){const on=t.dataset.all==='1';itemsOf(cur).forEach(([id])=>on?col.add(id):col.delete(id));lsSave();panel();return}
+  if(t.dataset.rmb!=null){del('brands',cur);cur='detai';lsSave();tabs();panel();compare();return}
+  const c=t.closest('.card');if(!c)return;const id=c.dataset.id,it=items[id];if(!it)return;
+  if(t.dataset.tg!=null){const open=col.has(id);open?col.delete(id):col.add(id);t.setAttribute('aria-expanded',open);c.querySelector('.cb').hidden=!open;lsSave();return}
+  if(t.dataset.ch){const f=t.dataset.ch,v=+t.dataset.cv;it[f]=it[f]===v?null:v;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.cv===it[f]));save('items',id);compare();return}
+  if(t.dataset.v){it.s=Object.assign({},it.s);const v=+t.dataset.v;it.s[t.dataset.k]=it.s[t.dataset.k]===v?v-1:v;
+    t.parentNode.innerHTML=stars(it,t.dataset.k);c.querySelector('[data-tot]').textContent=total(it);head(c,it);save('items',id);compare();return}
+  if(t.dataset.firm){const v=+t.dataset.firm;it.firm=it.firm===v?null:v;c.querySelectorAll('[data-firm]').forEach(b=>b.classList.toggle('on',+b.dataset.firm===it.firm));save('items',id);compare();return}
+  if(t.dataset.short!=null){it.short=!it.short;t.classList.toggle('on',it.short);t.textContent=it.short?'★ 已列入二次試躺':'☆ 列入二次試躺';head(c,it);save('items',id);compare();return}
+  if(t.dataset.del!=null){if(armed.get(t)){del('items',id);tabs();panel();compare()}else{armed.set(t,1);t.classList.add('arm');t.textContent='再按一次確認刪除';setTimeout(()=>{if(t.isConnected){armed.delete(t);t.classList.remove('arm');t.textContent='刪除此款'}},3000)}}
+});
+$('panel').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.bf){brand(cur)[t.dataset.bf]=t.value;save('brands',cur);return}
+  const c=t.closest('.card');if(!c||!t.dataset.f)return;const it=items[c.dataset.id];if(!it)return;it[t.dataset.f]=t.value;save('items',c.dataset.id);
+  if(t.dataset.f==='list'||t.dataset.f==='price')c.querySelector('[data-disc]').textContent=disc(it);
+  if(t.dataset.f==='model'||t.dataset.f==='price')head(c,it);
+  if(!['notes','gift','until'].includes(t.dataset.f))compare();
+});
+$('qs').addEventListener('click',e=>{const t=e.target.closest('[data-qd]');if(!t)return;const i=t.closest('.q').dataset.q,b=brand(cur);b.q=Object.assign({},b.q);b.q[i]=Object.assign({},b.q[i],{done:!(b.q[i]||{}).done});save('brands',cur);
+  const row=t.closest('.q');row.classList.toggle('done',b.q[i].done);t.querySelector('i').textContent=b.q[i].done?'✓':'';});
+$('qs').addEventListener('input',e=>{const t=e.target;if(t.dataset.qa==null)return;const i=t.closest('.q').dataset.q,b=brand(cur);b.q=Object.assign({},b.q);b.q[i]=Object.assign({},b.q[i],{ans:t.value});if(t.value&&!b.q[i].done){b.q[i].done=true;const r=t.closest('.q');r.classList.add('done');r.querySelector('i').textContent='✓'}save('brands',cur);});
+
+function copy(text,btn,label){
+  const ok=()=>{btn.textContent='已複製 ✓';setTimeout(()=>btn.textContent=label,1800)};
+  const fb=()=>{const a=$('fb');a.style.display='block';a.value=text;a.focus();a.select();btn.textContent='請長按下方文字複製'};
+  try{navigator.clipboard.writeText(text).then(ok,fb)}catch(e){fb()}
+}
+$('cpq').addEventListener('click',e=>copy(bname(cur)+' 門市必問事項\n'+QS.map((q,i)=>{const a=((brands[cur]||{}).q||{})[i]||{};return `${a.done?'☑':'☐'} ${q}${a.ans?'\n　→ '+a.ans:''}`}).join('\n'),e.currentTarget,'複製詢問清單'));
+$('cpa').addEventListener('click',e=>{
+  const out=['床墊試躺紀錄'];
+  allBrands().forEach(b=>{const list=itemsOf(b.id),m=brands[b.id]||{},q=m.q||{};const ans=QS.map((t,i)=>q[i]&&q[i].ans?`　Q：${t}\n　A：${q[i].ans}`:'').filter(Boolean);
+    if(!list.length&&!ans.length&&!m.store)return;
+    out.push('',`【${b.name}】${m.store||''} ${m.date||''}`.trim());
+    list.forEach(([,it])=>out.push(`・${it.model||'未命名款式'}｜${it.list?'定價 '+price(it.list)+' → ':''}${it.price?price(it.price):'未報價'}${disc(it)?'（'+disc(it)+'）':''}${it.gift?'｜贈品：'+it.gift:''}${it.until?'｜優惠至 '+it.until:''}${specs(it).length?'\n　規格：'+specs(it).join(' · '):''}\n　${it.firm!=null?FIRM[it.firm]:'軟硬未填'}｜${CR.map(([k,l])=>l.slice(0,2)+((it.s||{})[k]||0)).join(' ')}｜總分 ${total(it)}/25${it.short?'｜★二次試躺':''}${it.notes?'\n　心得：'+it.notes:''}`));
+    if(ans.length)out.push(...ans);});
+  copy(out.join('\n'),e.currentTarget,'複製完整試躺紀錄');});
+
+/* boot */
+lsLoad();if(!allBrands().some(b=>b.id===cur))cur='detai';tabs();panel();compare();st('僅保存在這台裝置');
+const to=setTimeout(()=>{if(!db)st('雲端未連線，先存在這台裝置')},10000);
+if(window.claude&&claude.use)claude.use('db').then(d=>{if(!d){clearTimeout(to);st('雲端未連線，先存在這台裝置');return}
+  db=d;clearTimeout(to);st('同步中…');
+  const sub=(col)=>db.collection(col).onSnapshot(s=>{
+    if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;
+    const n={};s.docs.forEach(x=>n[x.id]=JSON.parse(JSON.stringify(x.data())));
+    const o=obj(col);
+    Object.keys(o).forEach(id=>{const k=col+'/'+id;if(dirty.has(k))n[id]=o[id];if(pend.has(k)){n[id]=o[id];pend.delete(k);save(col,id)}});
+    if(col==='items')items=n;else brands=n;
+    lsSave();refresh();if(!(s.metadata&&s.metadata.fromCache))st('已同步到雲端',1);
+  },fail);
+  sub('items');sub('brands');
+},()=>st('雲端未連線，先存在這台裝置'));
+else{clearTimeout(to);st('資料保存在這台裝置',1)}
+}
+</script>
+</body>
+</html>
